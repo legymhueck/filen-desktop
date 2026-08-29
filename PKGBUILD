@@ -2,13 +2,13 @@
 pkgname=filen-desktop
 _pkgname=filen-desktop
 pkgver=3.0.53
-pkgrel=1
+pkgrel=2
 pkgdesc="Cloud storage desktop client for Filen (Built from source)"
 arch=('x86_64')
 url="https://filen.io"
 license=('AGPL-3.0-or-later')
 depends=('electron' 'glibc' 'zlib' 'hicolor-icon-theme')
-makedepends=('git' 'npm' 'nodejs' 'unzip')
+makedepends=('git' 'npm' 'nodejs' 'unzip' 'imagemagick')
 provides=("${_pkgname}")
 conflicts=("${_pkgname}-git" "${_pkgname}-bin-custom")
 _tagver="v${pkgver/_/-}"
@@ -73,7 +73,6 @@ package() {
 	install -d "${target_dir}"
 	install -d "${pkgdir}/usr/bin"
 	install -d "${pkgdir}/usr/share/applications"
-	install -d "${pkgdir}/usr/share/icons/hicolor/512x512/apps"
 
 	# Copy files out of electron-builder's unpacked production directory resources (only copy app.asar and unpacked dependencies)
 	cp -a prod/linux-unpacked/resources/* "${target_dir}/"
@@ -87,13 +86,24 @@ EOF
 
 	# Install launcher art. The electron-builder icon source (build/icons/png/)
 	# and the raw app icon (assets/icons/app/linux.png) are the real paths shipped
-	# upstream; the previous single-file guesses (build/icons/icon.png,
-	# assets/icon.png) never existed, so no icon was ever installed.
+	# upstream. The 512x512 source is scaled down to every standard hicolor size so
+	# that light-weight launchers (e.g. rofi-wayland) can pick a suitably sized icon
+	# instead of struggling with an oversized 512x512 bitmap.
+	_src_icon=""
 	if [ -f "build/icons/png/512x512.png" ]; then
-		install -m644 "build/icons/png/512x512.png" "${pkgdir}/usr/share/icons/hicolor/512x512/apps/${_pkgname}.png"
+		_src_icon="build/icons/png/512x512.png"
 	elif [ -f "assets/icons/app/linux.png" ]; then
-		install -m644 "assets/icons/app/linux.png" "${pkgdir}/usr/share/icons/hicolor/512x512/apps/${_pkgname}.png"
+		_src_icon="assets/icons/app/linux.png"
 	fi
+
+	if [ -n "${_src_icon}" ]; then
+		for _size in 16 22 24 32 36 48 64 96 128 192 256 512; do
+			install -d "${pkgdir}/usr/share/icons/hicolor/${_size}x${_size}/apps"
+			magick "${_src_icon}" -resize "${_size}x${_size}" \
+				"${pkgdir}/usr/share/icons/hicolor/${_size}x${_size}/apps/${_pkgname}.png"
+		done
+	fi
+	unset _src_icon _size
 
 	# Native System Launcher Desktop Spec
 	cat <<EOF > "${pkgdir}/usr/share/applications/${_pkgname}.desktop"
