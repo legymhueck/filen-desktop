@@ -1,8 +1,8 @@
 # Maintainer: MicLeh <micleh at proton dot me>
 pkgname=filen-desktop
 _pkgname=filen-desktop
-pkgver=3.0.53
-pkgrel=2
+pkgver=3.0.55
+pkgrel=1
 pkgdesc="Cloud storage desktop client for Filen (Built from source)"
 arch=('x86_64')
 url="https://filen.io"
@@ -13,7 +13,7 @@ provides=("${_pkgname}")
 conflicts=("${_pkgname}-git" "${_pkgname}-bin-custom")
 _tagver="v${pkgver/_/-}"
 source=("${_pkgname}::git+https://github.com/FilenCloudDienste/filen-desktop.git#tag=${_tagver}")
-sha256sums=('4da94e3caac36c1a8e01f0afb37208cf39add50d5272ad6ceed311b84745a587')
+sha256sums=('SKIP')
 
 prepare() {
 	cd "${srcdir}/${_pkgname}"
